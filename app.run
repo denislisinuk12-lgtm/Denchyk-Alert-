@@ -1,0 +1,41 @@
+import os
+import requests
+from flask import Flask, request
+
+app = Flask(__name__)
+
+TOKEN = os.environ.get("BOT_TOKEN")
+API = f"https://api.telegram.org/bot{TOKEN}"
+
+@app.route("/", methods=["GET"])
+def home():
+    return "Denchyk Alert працює!"
+
+@app.route("/webhook", methods=["POST"])
+def webhook():
+    data = request.json
+    message = data.get("message", {})
+    chat_id = message.get("chat", {}).get("id")
+    text = message.get("text", "")
+
+    if not chat_id:
+        return "OK"
+
+    if text == "/start":
+        answer = "🚨 Вітаю! Це бот каналу Денчик Тривога."
+    elif text == "/help":
+        answer = "/start — Початок\n/status — Статус тривоги"
+    elif text == "/status":
+        answer = "📍 Уманський район.\nДжерело актуальних даних ще не підключено."
+    else:
+        answer = "Напиши /help"
+
+    requests.post(API + "/sendMessage", json={
+        "chat_id": chat_id,
+        "text": answer
+    })
+
+    return "OK"
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
